@@ -1,329 +1,302 @@
 "use client";
 
-import React, { useState, useEffect } from "react";
+import React, { useState } from "react";
 import Link from "next/link";
 import { useAuth } from "@/lib/auth";
-import { apiRequest } from "@/lib/api";
-import {
-  Building2, UtensilsCrossed, Star, TrendingUp, Clock, MapPin,
-  PlusCircle, MessageSquare, AlertCircle, ShieldCheck, Eye,
-  ArrowUpRight, Zap, Tag, BarChart3, ChevronRight
+import { 
+  Building2, UtensilsCrossed, Star, TrendingUp, Clock, MapPin, 
+  PlusCircle, CheckCircle2, MessageSquare, AlertCircle, ShieldCheck
 } from "lucide-react";
-
-function StarDisplay({ rating }: { rating: number }) {
-  const full = Math.floor(rating);
-  const half = rating % 1 >= 0.5;
-  return (
-    <span className="text-amber-400 text-sm">
-      {"★".repeat(full)}{half ? "½" : ""}{"☆".repeat(5 - full - (half ? 1 : 0))}
-    </span>
-  );
-}
-
-const DAYS_OF_WEEK = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"];
-
-const DEFAULT_HOURS: Record<string, { open: string; close: string; closed: boolean }> = {
-  Monday: { open: "11:00", close: "23:00", closed: false },
-  Tuesday: { open: "11:00", close: "23:00", closed: false },
-  Wednesday: { open: "11:00", close: "23:00", closed: false },
-  Thursday: { open: "11:00", close: "23:30", closed: false },
-  Friday: { open: "11:00", close: "23:30", closed: false },
-  Saturday: { open: "10:00", close: "00:00", closed: false },
-  Sunday: { open: "10:00", close: "23:00", closed: false },
-};
 
 export default function BusinessDashboardPage() {
   const { user } = useAuth();
-  const [restaurant, setRestaurant] = useState<any>(null);
-  const [reviews, setReviews] = useState<any[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [replyText, setReplyText] = useState<Record<string, string>>({});
-  const [showPromoModal, setShowPromoModal] = useState(false);
-  const [promoTitle, setPromoTitle] = useState("");
-  const [promoDiscount, setPromoDiscount] = useState("");
-  const [promotions, setPromotions] = useState([
-    { id: "1", title: "Weekend Special – 20% Off", discount: "20%", active: true, ends: "Dec 31, 2026" },
-    { id: "2", title: "Early Bird Dinner – 15% Off before 7PM", discount: "15%", active: true, ends: "Jan 15, 2027" },
+  const [activeTab, setActiveTab] = useState<"menu" | "reviews" | "analytics" | "profile">("menu");
+
+  const [menuItems, setMenuItems] = useState([
+    { id: "1", name: "Truffle Butter Dal Makhani", category: "Mains", price: 380, isVeg: true, inStock: true },
+    { id: "2", name: "Smoked Galouti Kebabs (6 pcs)", category: "Starters", price: 440, isVeg: false, inStock: true },
+    { id: "3", name: "Saffron Khameeri Roti", category: "Breads", price: 95, isVeg: true, inStock: true },
+    { id: "4", name: "Rose Kulfi Falooda", category: "Desserts", price: 210, isVeg: true, inStock: false },
   ]);
 
-  const isVerified = restaurant?.is_verified ?? false;
+  const [newItemName, setNewItemName] = useState("");
+  const [newItemPrice, setNewItemPrice] = useState("");
+  const [newItemCategory, setNewItemCategory] = useState("Mains");
+  const [newItemVeg, setNewItemVeg] = useState(true);
 
-  useEffect(() => {
-    const load = async () => {
-      try {
-        const [restResult, revResult] = await Promise.allSettled([
-          apiRequest("/restaurants?owner=me"),
-          apiRequest("/rankings/reviews?business=me"),
-        ]);
-        if (restResult.status === "fulfilled") {
-          const data = restResult.value;
-          setRestaurant(Array.isArray(data) ? data[0] : data);
-        }
-        if (revResult.status === "fulfilled") {
-          setReviews(Array.isArray(revResult.value) ? revResult.value : revResult.value?.reviews ?? []);
-        }
-      } catch (e) {
-        console.error(e);
-      } finally {
-        setLoading(false);
-      }
+  const handleAddMenuItem = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!newItemName || !newItemPrice) return;
+    const item = {
+      id: Date.now().toString(),
+      name: newItemName,
+      category: newItemCategory,
+      price: parseFloat(newItemPrice),
+      isVeg: newItemVeg,
+      inStock: true
     };
-    load();
-  }, []);
+    setMenuItems([item, ...menuItems]);
+    setNewItemName("");
+    setNewItemPrice("");
+  };
 
-  const bizName = restaurant?.name ?? "My Restaurant";
-  const cuisine = restaurant?.cuisine_type ?? "Multi-Cuisine";
-  const avgRating = restaurant?.average_rating ?? 4.8;
-  const totalReviews = restaurant?.total_reviews ?? reviews.length;
-  const menuCount = restaurant?.menu_items_count ?? 24;
-  const profileViews = restaurant?.profile_views ?? 28940;
-
-  const handleAddPromo = () => {
-    if (!promoTitle) return;
-    setPromotions([{ id: Date.now().toString(), title: promoTitle, discount: promoDiscount, active: true, ends: "Jan 31, 2027" }, ...promotions]);
-    setPromoTitle("");
-    setPromoDiscount("");
-    setShowPromoModal(false);
+  const toggleStock = (id: string) => {
+    setMenuItems(menuItems.map(item => item.id === id ? { ...item, inStock: !item.inStock } : item));
   };
 
   return (
-    <div className="min-h-screen bg-[#FDFBF7] dark:bg-[#0D1511]">
-      <div className="max-w-7xl mx-auto px-4 py-8 space-y-8">
-
-        {/* Verification Warning */}
-        {!isVerified && (
-          <div className="flex items-center gap-3 bg-amber-50 border border-amber-200 rounded-2xl px-5 py-4">
-            <AlertCircle className="w-5 h-5 text-amber-600 shrink-0" />
-            <div className="flex-1 text-sm">
-              <span className="font-bold text-amber-800">Business not verified.</span>
-              <span className="text-amber-700 ml-1">Submit FSSAI license and GST documents to get the verified badge and unlock promoted listings.</span>
-            </div>
-            <Link href="/settings/verify" className="shrink-0 text-xs font-bold bg-amber-600 text-white px-3 py-1.5 rounded-xl hover:bg-amber-700 transition">
-              Verify Now
-            </Link>
+    <div className="max-w-7xl mx-auto px-4 py-8">
+      {/* Header */}
+      <div className="flex flex-col md:flex-row md:items-center justify-between pb-6 border-b border-border mb-8 gap-4">
+        <div>
+          <div className="flex items-center gap-3">
+            <h1 className="text-3xl font-extrabold text-stone-900 tracking-tight font-serif">Restaurant & Business Suite</h1>
+            <span className="bg-emerald-100 text-emerald-800 text-xs px-2.5 py-1 rounded-full font-bold flex items-center gap-1">
+              <ShieldCheck className="w-3.5 h-3.5" /> FSSAI Verified
+            </span>
           </div>
-        )}
-
-        {/* Business Profile Header */}
-        <div className="bg-gradient-to-br from-[#9A3412] to-[#C2410C] rounded-3xl p-6 md:p-8 text-white shadow-lg">
-          <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
-            <div className="flex items-center gap-4">
-              <div className="w-16 h-16 rounded-2xl bg-white/20 flex items-center justify-center text-2xl font-black">
-                {bizName[0]}
-              </div>
-              <div>
-                <div className="flex items-center gap-2 mb-1">
-                  <h1 className="text-2xl font-black font-serif">{bizName}</h1>
-                  {isVerified && (
-                    <span className="inline-flex items-center gap-1 bg-white/20 text-white text-xs px-2 py-0.5 rounded-full font-bold">
-                      <ShieldCheck className="w-3 h-3" /> Verified
-                    </span>
-                  )}
-                </div>
-                <div className="flex items-center gap-3 text-orange-100 text-sm">
-                  <span className="flex items-center gap-1"><UtensilsCrossed className="w-3.5 h-3.5" /> {cuisine}</span>
-                  <span className="flex items-center gap-1"><MapPin className="w-3.5 h-3.5" /> {restaurant?.city ?? "Mumbai"}</span>
-                </div>
-                <div className="flex items-center gap-1 mt-1">
-                  <StarDisplay rating={avgRating} />
-                  <span className="text-orange-100 text-xs ml-1">{avgRating.toFixed(1)} ({totalReviews} reviews)</span>
-                </div>
-              </div>
-            </div>
-            <div className="flex gap-3">
-              <Link href="/restaurants" className="inline-flex items-center gap-2 bg-white/20 text-white font-semibold text-sm px-4 py-2 rounded-xl hover:bg-white/30 transition">
-                View Public Profile
-              </Link>
-              <span className="inline-flex items-center gap-2 bg-white text-[#9A3412] font-bold text-sm px-4 py-2 rounded-xl shadow">
-                <Clock className="w-4 h-4" /> Open Now
-              </span>
-            </div>
-          </div>
+          <p className="text-muted-foreground mt-1 text-sm">
+            Managing <span className="font-semibold text-stone-800">Bukhara Heritage Bistro</span> • License: #10023022001942
+          </p>
         </div>
-
-        {/* Key Metric Cards */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
-          {[
-            { label: "Profile Views", value: profileViews.toLocaleString(), icon: Eye, sub: "+18.2% this month", color: "text-[#059669]" },
-            { label: "Menu Items", value: String(menuCount), icon: UtensilsCrossed, sub: "Live on digital menu", color: "text-amber-500" },
-            { label: "Total Reviews", value: String(totalReviews), icon: MessageSquare, sub: "From verified diners", color: "text-blue-500" },
-            { label: "Average Rating", value: avgRating.toFixed(1) + " ★", icon: Star, sub: "Out of 5.0", color: "text-amber-400" },
-          ].map(s => {
-            const Icon = s.icon;
-            return (
-              <div key={s.label} className="bg-white dark:bg-stone-900 p-5 rounded-2xl border border-stone-200 dark:border-stone-700 shadow-sm hover:shadow-md transition">
-                <div className="flex items-center justify-between mb-3">
-                  <span className="text-xs font-bold uppercase tracking-wider text-stone-500">{s.label}</span>
-                  <Icon className={`w-4 h-4 ${s.color}`} />
-                </div>
-                <div className="text-2xl font-black text-stone-900 dark:text-white">{s.value}</div>
-                <div className="text-xs text-stone-500 mt-1">{s.sub}</div>
-              </div>
-            );
-          })}
-        </div>
-
-        <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
-          <div className="lg:col-span-2 space-y-8">
-
-            {/* Recent Reviews */}
-            <div className="bg-white dark:bg-stone-900 rounded-2xl border border-stone-200 dark:border-stone-700 shadow-sm p-6">
-              <div className="flex items-center justify-between mb-5">
-                <h2 className="text-lg font-bold text-stone-900 dark:text-white font-serif flex items-center gap-2">
-                  <Star className="w-5 h-5 text-amber-400" /> Recent Reviews
-                </h2>
-              </div>
-              {loading ? (
-                <div className="space-y-3">{[1,2,3].map(i => <div key={i} className="h-24 bg-stone-100 dark:bg-stone-800 rounded-xl animate-pulse" />)}</div>
-              ) : reviews.length === 0 ? (
-                <div className="text-center py-10 text-stone-400">
-                  <Star className="w-10 h-10 mx-auto mb-2 opacity-30" />
-                  <p className="text-sm">No reviews yet. Share your profile to attract more customers.</p>
-                </div>
-              ) : (
-                <div className="space-y-4">
-                  {reviews.slice(0, 5).map((rev, i) => (
-                    <div key={rev.review_id ?? i} className="p-4 rounded-xl border border-stone-100 dark:border-stone-700 hover:bg-stone-50 dark:hover:bg-stone-800 transition">
-                      <div className="flex items-center justify-between mb-2">
-                        <div className="flex items-center gap-2">
-                          <div className="w-8 h-8 rounded-full bg-[#059669]/10 text-[#059669] font-black text-sm flex items-center justify-center">
-                            {(rev.reviewer_name ?? rev.user_name ?? "U")[0]}
-                          </div>
-                          <span className="font-bold text-stone-900 dark:text-white text-sm">{rev.reviewer_name ?? rev.user_name ?? "Anonymous"}</span>
-                          <StarDisplay rating={rev.rating ?? 5} />
-                        </div>
-                        <span className="text-xs text-stone-400">
-                          {rev.created_at ? new Date(rev.created_at).toLocaleDateString("en-IN", { day: "numeric", month: "short" }) : "Recent"}
-                        </span>
-                      </div>
-                      <p className="text-sm text-stone-600 dark:text-stone-300">{rev.comment ?? rev.review_text ?? ""}</p>
-                      <div className="mt-2">
-                        <input
-                          type="text"
-                          value={replyText[rev.review_id ?? i] ?? ""}
-                          onChange={e => setReplyText(prev => ({ ...prev, [rev.review_id ?? i]: e.target.value }))}
-                          placeholder="Write a reply..."
-                          className="w-full text-xs px-3 py-2 rounded-lg border border-stone-200 dark:border-stone-600 bg-transparent focus:outline-none focus:ring-2 focus:ring-[#059669]/30"
-                        />
-                        <button className="mt-1 text-xs font-bold text-[#059669] hover:underline">
-                          Reply →
-                        </button>
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              )}
-            </div>
-
-            {/* Business Hours */}
-            <div className="bg-white dark:bg-stone-900 rounded-2xl border border-stone-200 dark:border-stone-700 shadow-sm p-6">
-              <h2 className="text-lg font-bold text-stone-900 dark:text-white font-serif mb-4 flex items-center gap-2">
-                <Clock className="w-5 h-5 text-[#059669]" /> Business Hours
-              </h2>
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                {DAYS_OF_WEEK.map(day => {
-                  const h = DEFAULT_HOURS[day];
-                  const today = new Date().toLocaleDateString("en-US", { weekday: "long" }) === day;
-                  return (
-                    <div key={day} className={`flex items-center justify-between px-4 py-2.5 rounded-xl border text-sm ${today ? "border-[#059669] bg-emerald-50 dark:bg-emerald-900/20" : "border-stone-100 dark:border-stone-700"}`}>
-                      <span className={`font-semibold ${today ? "text-[#059669]" : "text-stone-700 dark:text-stone-300"}`}>{day}</span>
-                      {h.closed ? (
-                        <span className="text-stone-400 text-xs">Closed</span>
-                      ) : (
-                        <span className="text-stone-600 dark:text-stone-400 text-xs">{h.open} – {h.close}</span>
-                      )}
-                    </div>
-                  );
-                })}
-              </div>
-            </div>
-          </div>
-
-          {/* Right Sidebar */}
-          <div className="space-y-6">
-
-            {/* Quick Actions */}
-            <div className="bg-white dark:bg-stone-900 rounded-2xl border border-stone-200 dark:border-stone-700 shadow-sm p-6">
-              <h2 className="text-base font-bold text-stone-900 dark:text-white font-serif mb-4 flex items-center gap-2">
-                <Zap className="w-4 h-4 text-amber-500" /> Quick Actions
-              </h2>
-              <div className="space-y-2">
-                {[
-                  { href: "/business/menu", icon: UtensilsCrossed, label: "Edit Menu", color: "bg-emerald-50 text-[#059669] hover:bg-emerald-100" },
-                  { href: "#", icon: Tag, label: "Add Promotion", color: "bg-orange-50 text-[#9A3412] hover:bg-orange-100", onClick: () => setShowPromoModal(true) },
-                  { href: "/business/analytics", icon: BarChart3, label: "View Analytics", color: "bg-blue-50 text-blue-700 hover:bg-blue-100" },
-                  { href: "/business/reviews", icon: MessageSquare, label: "Respond to Reviews", color: "bg-purple-50 text-purple-700 hover:bg-purple-100" },
-                ].map(a => {
-                  const Icon = a.icon;
-                  if ("onClick" in a) {
-                    return (
-                      <button key={a.label} onClick={a.onClick} className={`flex items-center gap-3 w-full px-4 py-3 rounded-xl font-semibold text-sm transition ${a.color}`}>
-                        <Icon className="w-4 h-4" /> {a.label}
-                        <ArrowUpRight className="w-3.5 h-3.5 ml-auto" />
-                      </button>
-                    );
-                  }
-                  return (
-                    <Link key={a.href} href={a.href} className={`flex items-center gap-3 w-full px-4 py-3 rounded-xl font-semibold text-sm transition ${a.color}`}>
-                      <Icon className="w-4 h-4" /> {a.label}
-                      <ArrowUpRight className="w-3.5 h-3.5 ml-auto" />
-                    </Link>
-                  );
-                })}
-              </div>
-            </div>
-
-            {/* Promotions */}
-            <div className="bg-white dark:bg-stone-900 rounded-2xl border border-stone-200 dark:border-stone-700 shadow-sm p-6">
-              <div className="flex items-center justify-between mb-4">
-                <h2 className="text-base font-bold text-stone-900 dark:text-white font-serif flex items-center gap-2">
-                  <Tag className="w-4 h-4 text-[#9A3412]" /> Active Promotions
-                </h2>
-                <button onClick={() => setShowPromoModal(true)} className="text-xs text-[#059669] font-bold hover:underline flex items-center gap-1">
-                  <PlusCircle className="w-3.5 h-3.5" /> Add
-                </button>
-              </div>
-              <div className="space-y-3">
-                {promotions.filter(p => p.active).map(p => (
-                  <div key={p.id} className="p-3 rounded-xl bg-gradient-to-br from-orange-50 to-red-50 dark:from-stone-800 dark:to-stone-700 border border-orange-100 dark:border-stone-600">
-                    <div className="flex items-center justify-between">
-                      <span className="font-bold text-stone-900 dark:text-white text-xs">{p.title}</span>
-                      <span className="text-xs font-black text-[#C2410C]">{p.discount}</span>
-                    </div>
-                    <span className="text-[10px] text-stone-400">Ends {p.ends}</span>
-                  </div>
-                ))}
-              </div>
-            </div>
-          </div>
+        <div className="flex items-center gap-3">
+          <Link
+            href="/restaurants"
+            className="inline-flex items-center gap-2 border border-border bg-white px-4 py-2 rounded-xl text-sm font-semibold hover:bg-stone-50 transition shadow-sm"
+          >
+            View Public Profile
+          </Link>
+          <span className="inline-flex items-center gap-2 bg-emerald-600 text-white px-4 py-2 rounded-xl text-sm font-semibold shadow-sm">
+            <Clock className="w-4 h-4" /> Open Now (12:00 PM – 11:30 PM)
+          </span>
         </div>
       </div>
 
-      {/* Add Promotion Modal */}
-      {showPromoModal && (
-        <div className="fixed inset-0 bg-black/60 backdrop-blur-sm z-50 flex items-center justify-center p-4">
-          <div className="bg-white dark:bg-stone-900 rounded-3xl p-6 w-full max-w-sm shadow-2xl">
+      {/* Overview Stat Cards */}
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5 mb-8">
+        <div className="bg-white p-5 rounded-2xl border border-border shadow-sm">
+          <div className="flex items-center justify-between text-muted-foreground mb-2">
+            <span className="text-xs font-bold uppercase tracking-wider">Profile Views (30D)</span>
+            <TrendingUp className="w-4 h-4 text-primary" />
+          </div>
+          <div className="text-2xl font-black text-stone-900">28,940</div>
+          <div className="text-xs text-emerald-600 font-semibold mt-1">+18.2% from rankings</div>
+        </div>
+
+        <div className="bg-white p-5 rounded-2xl border border-border shadow-sm">
+          <div className="flex items-center justify-between text-muted-foreground mb-2">
+            <span className="text-xs font-bold uppercase tracking-wider">Average Rating</span>
+            <Star className="w-4 h-4 text-amber-500 fill-amber-500" />
+          </div>
+          <div className="text-2xl font-black text-stone-900">4.8 / 5.0</div>
+          <div className="text-xs text-muted-foreground mt-1">From 342 verified diners</div>
+        </div>
+
+        <div className="bg-white p-5 rounded-2xl border border-border shadow-sm">
+          <div className="flex items-center justify-between text-muted-foreground mb-2">
+            <span className="text-xs font-bold uppercase tracking-wider">Active Menu Items</span>
+            <UtensilsCrossed className="w-4 h-4 text-primary" />
+          </div>
+          <div className="text-2xl font-black text-stone-900">{menuItems.length} Dishes</div>
+          <div className="text-xs text-muted-foreground mt-1">3 seasonal specials active</div>
+        </div>
+
+        <div className="bg-white p-5 rounded-2xl border border-border shadow-sm">
+          <div className="flex items-center justify-between text-muted-foreground mb-2">
+            <span className="text-xs font-bold uppercase tracking-wider">Table Queries</span>
+            <MessageSquare className="w-4 h-4 text-emerald-600" />
+          </div>
+          <div className="text-2xl font-black text-stone-900">64</div>
+          <div className="text-xs text-emerald-600 font-semibold mt-1">100% response rate</div>
+        </div>
+      </div>
+
+      {/* Tabs */}
+      <div className="flex border-b border-border mb-6">
+        {[
+          { id: "menu", label: "Menu Management", icon: UtensilsCrossed },
+          { id: "reviews", label: "Guest Reviews & Critic Notes", icon: Star },
+          { id: "analytics", label: "Diner Traffic Analytics", icon: TrendingUp },
+          { id: "profile", label: "Operating Hours & Location", icon: MapPin },
+        ].map((tab) => {
+          const Icon = tab.icon;
+          const isActive = activeTab === tab.id;
+          return (
+            <button
+              key={tab.id}
+              onClick={() => setActiveTab(tab.id as any)}
+              className={`flex items-center gap-2 px-5 py-3 border-b-2 text-sm font-semibold transition ${
+                isActive
+                  ? "border-primary text-primary"
+                  : "border-transparent text-muted-foreground hover:text-stone-800"
+              }`}
+            >
+              <Icon className="w-4 h-4" />
+              {tab.label}
+            </button>
+          );
+        })}
+      </div>
+
+      {activeTab === "menu" && (
+        <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
+          {/* Menu Items Table */}
+          <div className="lg:col-span-2 bg-white p-6 rounded-2xl border border-border shadow-sm">
             <div className="flex items-center justify-between mb-4">
-              <h3 className="font-bold text-stone-900 dark:text-white text-base">Add Promotion</h3>
-              <button onClick={() => setShowPromoModal(false)} className="text-stone-400 font-bold text-lg">✕</button>
+              <h3 className="text-lg font-bold text-stone-900 font-serif">Live Digital Menu</h3>
+              <span className="text-xs text-muted-foreground">{menuItems.length} items listed</span>
             </div>
-            <div className="space-y-3">
+            <div className="overflow-x-auto">
+              <table className="w-full text-left text-sm">
+                <thead>
+                  <tr className="border-b border-border text-xs text-muted-foreground font-bold uppercase">
+                    <th className="py-3 px-2">Dish</th>
+                    <th className="py-3 px-2">Category</th>
+                    <th className="py-3 px-2">Price</th>
+                    <th className="py-3 px-2">Availability</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-border">
+                  {menuItems.map((item) => (
+                    <tr key={item.id} className="hover:bg-stone-50/50">
+                      <td className="py-3 px-2">
+                        <div className="flex items-center gap-2">
+                          <span className={`w-2.5 h-2.5 rounded-full ${item.isVeg ? "bg-emerald-600" : "bg-rose-600"}`} />
+                          <span className="font-semibold text-stone-900">{item.name}</span>
+                        </div>
+                      </td>
+                      <td className="py-3 px-2 text-stone-600">{item.category}</td>
+                      <td className="py-3 px-2 font-bold text-stone-900">₹{item.price}</td>
+                      <td className="py-3 px-2">
+                        <button
+                          onClick={() => toggleStock(item.id)}
+                          className={`text-xs px-2.5 py-1 rounded-full font-bold transition ${
+                            item.inStock
+                              ? "bg-emerald-100 text-emerald-800 hover:bg-emerald-200"
+                              : "bg-rose-100 text-rose-800 hover:bg-rose-200"
+                          }`}
+                        >
+                          {item.inStock ? "In Stock" : "Sold Out"}
+                        </button>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          {/* Add Menu Item Card */}
+          <div className="bg-white p-6 rounded-2xl border border-border shadow-sm h-fit">
+            <h3 className="text-base font-bold text-stone-900 mb-4 font-serif flex items-center gap-2">
+              <PlusCircle className="w-4 h-4 text-primary" /> Add New Dish
+            </h3>
+            <form onSubmit={handleAddMenuItem} className="space-y-4">
               <div>
-                <label className="text-xs font-bold text-stone-700 dark:text-stone-300 mb-1 block">Promotion Title</label>
-                <input type="text" value={promoTitle} onChange={e => setPromoTitle(e.target.value)} placeholder="e.g. Weekend Special 20% Off"
-                  className="w-full px-3 py-2 text-sm rounded-xl border border-stone-200 dark:border-stone-700 focus:outline-none focus:ring-2 focus:ring-[#059669]/30 bg-transparent" />
+                <label className="text-xs font-semibold text-stone-700 block mb-1">Dish Name</label>
+                <input
+                  type="text"
+                  value={newItemName}
+                  onChange={(e) => setNewItemName(e.target.value)}
+                  placeholder="e.g. Kashmiri Kahwa Chai"
+                  className="w-full px-3 py-2 text-sm rounded-xl border border-border focus:outline-none focus:ring-2 focus:ring-primary/20"
+                  required
+                />
               </div>
-              <div>
-                <label className="text-xs font-bold text-stone-700 dark:text-stone-300 mb-1 block">Discount</label>
-                <input type="text" value={promoDiscount} onChange={e => setPromoDiscount(e.target.value)} placeholder="e.g. 20% or ₹100 off"
-                  className="w-full px-3 py-2 text-sm rounded-xl border border-stone-200 dark:border-stone-700 focus:outline-none focus:ring-2 focus:ring-[#059669]/30 bg-transparent" />
+
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="text-xs font-semibold text-stone-700 block mb-1">Price (₹)</label>
+                  <input
+                    type="number"
+                    value={newItemPrice}
+                    onChange={(e) => setNewItemPrice(e.target.value)}
+                    placeholder="250"
+                    className="w-full px-3 py-2 text-sm rounded-xl border border-border focus:outline-none focus:ring-2 focus:ring-primary/20"
+                    required
+                  />
+                </div>
+                <div>
+                  <label className="text-xs font-semibold text-stone-700 block mb-1">Category</label>
+                  <select
+                    value={newItemCategory}
+                    onChange={(e) => setNewItemCategory(e.target.value)}
+                    className="w-full px-3 py-2 text-sm rounded-xl border border-border focus:outline-none focus:ring-2 focus:ring-primary/20 bg-white"
+                  >
+                    <option value="Starters">Starters</option>
+                    <option value="Mains">Mains</option>
+                    <option value="Breads">Breads</option>
+                    <option value="Desserts">Desserts</option>
+                    <option value="Beverages">Beverages</option>
+                  </select>
+                </div>
               </div>
-              <div className="flex gap-2 pt-2">
-                <button onClick={() => setShowPromoModal(false)} className="flex-1 py-2 rounded-xl border border-stone-200 dark:border-stone-600 text-stone-700 dark:text-stone-300 font-bold text-sm">Cancel</button>
-                <button onClick={handleAddPromo} className="flex-1 py-2 rounded-xl bg-[#9A3412] text-white font-bold text-sm hover:bg-[#C2410C] transition">Add Promotion</button>
+
+              <div className="flex items-center gap-4 pt-1">
+                <label className="flex items-center gap-2 text-sm cursor-pointer">
+                  <input
+                    type="radio"
+                    name="diet"
+                    checked={newItemVeg}
+                    onChange={() => setNewItemVeg(true)}
+                    className="text-primary"
+                  />
+                  <span className="text-xs font-semibold text-emerald-700">Vegetarian</span>
+                </label>
+                <label className="flex items-center gap-2 text-sm cursor-pointer">
+                  <input
+                    type="radio"
+                    name="diet"
+                    checked={!newItemVeg}
+                    onChange={() => setNewItemVeg(false)}
+                    className="text-primary"
+                  />
+                  <span className="text-xs font-semibold text-rose-700">Non-Veg</span>
+                </label>
+              </div>
+
+              <button
+                type="submit"
+                className="w-full py-2.5 bg-primary text-white text-sm font-semibold rounded-xl hover:bg-primary/95 transition shadow-sm mt-2"
+              >
+                Publish to Menu
+              </button>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {activeTab === "reviews" && (
+        <div className="bg-white p-6 rounded-2xl border border-border shadow-sm space-y-4">
+          <h3 className="text-lg font-bold text-stone-900 font-serif">Customer Feedback & Critic Reviews</h3>
+          <div className="space-y-4">
+            <div className="p-4 rounded-xl border border-border">
+              <div className="flex items-center justify-between mb-2">
+                <div className="flex items-center gap-2">
+                  <span className="font-bold text-stone-900 text-sm">Aditi Sharma</span>
+                  <span className="text-xs text-amber-500 font-bold">★★★★★</span>
+                </div>
+                <span className="text-xs text-muted-foreground">Yesterday</span>
+              </div>
+              <p className="text-sm text-stone-700">
+                “The Truffle Butter Dal Makhani has a silky, velvety texture that pairs unbelievably well with the khameeri roti. Outstanding hospitality!”
+              </p>
+              <div className="mt-3 pl-4 border-l-2 border-primary">
+                <span className="text-xs font-bold text-stone-900 block">Owner Response:</span>
+                <p className="text-xs text-stone-600">Thank you so much Aditi! We slow-cook our lentils for 18 hours over charcoal. Glad you loved it!</p>
               </div>
             </div>
           </div>
+        </div>
+      )}
+
+      {(activeTab === "analytics" || activeTab === "profile") && (
+        <div className="bg-white p-12 text-center rounded-2xl border border-border shadow-sm">
+          <Building2 className="w-10 h-10 text-primary mx-auto mb-3" />
+          <h3 className="text-lg font-bold text-stone-900 capitalize mb-1">{activeTab} Hub</h3>
+          <p className="text-muted-foreground text-sm max-w-md mx-auto">
+            Manage your operating timings, geo-coordinates for delivery integrations, and dine-in peak hours telemetry.
+          </p>
         </div>
       )}
     </div>

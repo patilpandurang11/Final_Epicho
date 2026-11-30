@@ -8,10 +8,7 @@ const buttonVariants = cva(
     variants: {
       variant: {
         default: "bg-[#EA580C] text-white hover:bg-[#C2410C] shadow-sm",
-        primary:
-          "bg-gradient-to-r from-[#9A3412] to-[#C2410C] text-white hover:from-[#7C2D12] hover:to-[#9A3412] shadow-sm",
-        secondary:
-          "bg-stone-100 dark:bg-[#1A2D24] text-[#0F172A] dark:text-[#F4F1EA] hover:bg-stone-200 dark:hover:bg-[#253D31]",
+        primary: "bg-[#9A3412] text-white hover:bg-[#7C2D12] shadow-sm",
         emerald: "bg-[#059669] text-white hover:bg-[#047857] shadow-sm",
         outline:
           "border border-[#E7DFD3] dark:border-[#253D31] bg-white dark:bg-[#13211A] text-[#0F172A] dark:text-[#F4F1EA] hover:bg-[#F5F0E6] dark:hover:bg-[#1A2D24]",

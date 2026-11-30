@@ -11,14 +11,6 @@ const nextConfig: NextConfig = {
         protocol: "https",
         hostname: "assets.mixkit.co",
       },
-      {
-        protocol: "https",
-        hostname: "**.cloudinary.com",
-      },
-      {
-        protocol: "http",
-        hostname: "localhost",
-      },
     ],
   },
   async rewrites() {
