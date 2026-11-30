@@ -85,7 +85,7 @@ export function AdminShell({
               EpiCho Governance
             </div>
             <p className="font-bold text-sm truncate">{user.full_name}</p>
-            <p className="text-[11px] text-emerald-200/80 truncate">{(user.roles || [user.account_tier]).join(", ")}</p>
+            <p className="text-[11px] text-emerald-200/80 truncate">{user.roles.join(", ")}</p>
           </div>
           <nav aria-label="Admin Navigation" className="rounded-2xl border border-[#E7DFD3] dark:border-[#253D31] bg-white dark:bg-[#13211A] p-2 space-y-1">
             {ADMIN_NAV.map((item) => {
