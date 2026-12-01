@@ -11,12 +11,12 @@ import {
   Globe,
   ArrowRight,
   Mail,
+  Twitter,
+  Instagram,
+  Youtube,
   ChefHat,
   BookOpen,
   Star,
-  Share2,
-  Video,
-  MessageCircle,
 } from "lucide-react";
 
 const stats = [
@@ -241,9 +241,9 @@ export default function AboutPage() {
           </a>
           <div className="flex justify-center gap-6 pt-2">
             {[
-              { Icon: Share2, href: "https://twitter.com/epicho_in", label: "Twitter / X" },
-              { Icon: MessageCircle, href: "https://instagram.com/epicho_in", label: "Instagram" },
-              { Icon: Video, href: "https://youtube.com/@epicho", label: "YouTube" },
+              { Icon: Twitter, href: "https://twitter.com/epicho_in", label: "Twitter" },
+              { Icon: Instagram, href: "https://instagram.com/epicho_in", label: "Instagram" },
+              { Icon: Youtube, href: "https://youtube.com/@epicho", label: "YouTube" },
               { Icon: Globe, href: "https://epicho.in", label: "Website" },
             ].map(({ Icon, href, label }) => (
               <a
